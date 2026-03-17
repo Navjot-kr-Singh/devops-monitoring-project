@@ -1,0 +1,34 @@
+name: Deploy to EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # Clone repo if not exists, else pull latest (deploy.sh handles pull if it exists)
+            if [ ! -d "/home/ubuntu/cloud-log-monitor-deploy" ]; then
+              git clone https://github.com/${{ github.repository }}.git /home/ubuntu/cloud-log-monitor-deploy
+            fi
+            
+            cd /home/ubuntu/cloud-log-monitor-deploy
+            
+            # Make sure scripts are executable
+            chmod +x scripts/*.sh
+            
+            # Execute the deployment automation script
+            ./scripts/deploy.sh
